@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduSpace — Ingliz tili platformasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0f1117;--bg2:#161b27;--bg3:#1e2436;--bg4:#252d42;
+  --border:#2e3650;--border2:#3d4869;
+  --accent:#4f8ef7;--accent2:#7c6af7;--accent3:#22c9a5;
+  --red:#ef4444;--orange:#f97316;--green:#22c55e;--yellow:#eab308;
+  --text:#edf0f7;--text2:#8b91aa;--text3:#555d78;
+  --white:#ffffff;
+  --r:14px;--r-sm:10px;--r-xs:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ====== UTILS ====== */
+.hidden{display:none!important}
+.flex{display:flex}
+.flex-col{display:flex;flex-direction:column}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.gap-8{gap:8px}
+.gap-12{gap:12px}
+.gap-16{gap:16px}
+.w-full{width:100%}
+.text-sm{font-size:13px}
+.text-xs{font-size:11px}
+.muted{color:var(--text2)}
+.danger{color:var(--red)}
+
+/* ====== TOAST ====== */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast-item{padding:12px 20px;border-radius:var(--r-sm);font-size:13px;font-weight:600;animation:slideIn .3s ease;display:flex;align-items:center;gap:8px;max-width:300px}
+.toast-success{background:#166534;color:#bbf7d0;border:1px solid #15803d}
+.toast-error{background:#7f1d1d;color:#fecaca;border:1px solid #991b1b}
+.toast-info{background:#1e3a5f;color:#bfdbfe;border:1px solid #1d4ed8}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ====== SCREENS ====== */
+.screen{min-height:100vh;display:none}
+.screen.active{display:flex}
+
+/* ====== LOGIN ====== */
+#screen-login{align-items:center;justify-content:center;position:relative;overflow:hidden}
+#screen-login::before{content:'';position:absolute;width:800px;height:800px;background:radial-gradient(circle,rgba(79,142,247,.08),transparent 65%);top:-300px;left:-300px;pointer-events:none}
+#screen-login::after{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(124,106,247,.07),transparent 65%);bottom:-200px;right:-200px;pointer-events:none}
+.login-card{background:var(--bg2);border:1px solid var(--border);border-radius:24px;padding:2.5rem;width:100%;max-width:400px;position:relative;z-index:1}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:2rem}
+.logo-box{width:46px;height:46px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.logo-name{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.logo-name span{color:var(--accent)}
+.login-title{font-size:26px;font-weight:800;margin-bottom:6px}
+.login-sub{font-size:14px;color:var(--text2);margin-bottom:2rem}
+.role-switch{display:flex;background:var(--bg3);border-radius:var(--r-sm);padding:4px;gap:4px;margin-bottom:1.5rem}
+.role-btn{flex:1;padding:9px;border-radius:var(--r-xs);font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:inherit;transition:all .2s}
+.role-btn.active{background:var(--accent);color:white}
+.field{margin-bottom:14px}
+.field label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:11px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{resize:none;line-height:1.6}
+.field select option{background:var(--bg3)}
+.btn{padding:11px 20px;border-radius:var(--r-sm);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;border:none;transition:all .2s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white}
+.btn-primary:hover{opacity:.88}
+.btn-primary:active{transform:scale(.98)}
+.btn-secondary{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--bg4);color:var(--text)}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.btn-danger:hover{background:rgba(239,68,68,.25)}
+.btn-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.btn-green:hover{background:rgba(34,197,94,.25)}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn-xs{padding:4px 10px;font-size:11px}
+.btn-block{width:100%;display:block;text-align:center}
+.err{color:var(--red);font-size:12px;margin-top:8px;text-align:center}
+
+/* ====== MAIN LAYOUT ====== */
+#screen-app{flex-direction:row}
+.sidebar{width:250px;min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:1.25rem 1rem;position:fixed;left:0;top:0;bottom:0;z-index:100;transition:transform .3s}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:.25rem .5rem;margin-bottom:1.75rem}
+.sidebar-logo .logo-box{width:36px;height:36px;font-size:16px;border-radius:10px}
+.sidebar-logo .logo-name{font-size:18px;font-weight:800}
+.nav-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:0 .75rem;margin-bottom:4px;margin-top:1.25rem}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;border:none;background:transparent;width:100%;text-align:left;font-family:inherit;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(79,142,247,.15);color:var(--accent);font-weight:600}
+.nav-icon{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent);color:white;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px}
+.sidebar-bottom{margin-top:auto}
+.user-pill{background:var(--bg3);border-radius:var(--r-sm);padding:10px 12px;display:flex;align-items:center;gap:10px;border:1px solid var(--border)}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;flex-shrink:0;object-fit:cover}
+.avatar-sm{width:32px;height:32px;font-size:12px}
+.avatar-md{width:40px;height:40px;font-size:15px}
+.avatar-lg{width:64px;height:64px;font-size:22px}
+.avatar-xl{width:88px;height:88px;font-size:28px}
+.user-pill-info{flex:1;min-width:0}
+.user-pill-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-pill-role{font-size:11px;color:var(--text2)}
+.logout-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:4px;border-radius:6px;transition:color .15s}
+.logout-btn:hover{color:var(--red)}
+.main{margin-left:250px;padding:2rem;min-height:100vh;width:calc(100% - 250px)}
+.page{display:none;animation:pgIn .25s ease}
+.page.active{display:block}
+@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.pg-header{margin-bottom:1.75rem}
+.pg-header h1{font-size:26px;font-weight:800;margin-bottom:4px}
+.pg-header p{font-size:14px;color:var(--text2)}
+
+/* ====== CARDS ====== */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem}
+.card-sm{padding:.875rem 1rem}
+.card:hover{border-color:var(--border2)}
+
+/* ====== GRID ====== */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.g-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+
+/* ====== STATS ====== */
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem}
+.stat-n{font-size:32px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-l{font-size:12px;color:var(--text2);font-weight:500}
+
+/* ====== BADGES ====== */
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+.badge-blue{background:rgba(79,142,247,.15);color:#7eb8ff}
+.badge-green{background:rgba(34,197,94,.15);color:#86efac}
+.badge-red{background:rgba(239,68,68,.15);color:#fca5a5}
+.badge-orange{background:rgba(249,115,22,.15);color:#fdba74}
+.badge-purple{background:rgba(124,106,247,.15);color:#c4b5fd}
+.badge-teal{background:rgba(34,201,165,.15);color:#5eead4}
+.badge-gray{background:var(--bg4);color:var(--text2)}
+
+/* ====== HW CARDS ====== */
+.hw-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:10px;transition:border-color .2s;animation:pgIn .3s ease both}
+.hw-card:hover{border-color:rgba(79,142,247,.35)}
+.hw-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.hw-title{font-size:16px;font-weight:700}
+.hw-meta{font-size:12px;color:var(--text2);margin-bottom:10px}
+.hw-body{background:var(--bg3);border-radius:var(--r-sm);padding:11px 14px;font-size:14px;line-height:1.7;border-left:3px solid var(--accent);margin-bottom:10px}
+.hw-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ====== CHAT ====== */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:400px}
+.chat-msgs{flex:1;overflow-y:auto;padding:.5rem 0;display:flex;flex-direction:column;gap:12px}
+.msg-row{display:flex;gap:10px;animation:pgIn .2s ease}
+.msg-row.own{flex-direction:row-reverse}
+.msg-bubble-wrap{max-width:68%}
+.msg-name{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:4px}
+.msg-row.own .msg-name{text-align:right}
+.msg-bubble{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6;word-break:break-word}
+.msg-row.own .msg-bubble{background:rgba(79,142,247,.2);border-color:rgba(79,142,247,.3)}
+.msg-img{max-width:260px;border-radius:10px;margin-top:6px;cursor:pointer;display:block}
+.msg-time{font-size:10px;color:var(--text3);margin-top:4px}
+.msg-row.own .msg-time{text-align:right}
+.chat-input-wrap{display:flex;gap:8px;align-items:flex-end;padding-top:12px;border-top:1px solid var(--border)}
+.chat-input{flex:1;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .2s;resize:none;max-height:120px;overflow-y:auto}
+.chat-input:focus{border-color:var(--accent)}
+.chat-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:38px;height:38px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .15s;flex-shrink:0}
+.icon-btn:hover{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.icon-btn.send{background:var(--accent);border-color:var(--accent);color:white}
+.icon-btn.send:hover{opacity:.85}
+
+/* ====== PROFILE ====== */
+.profile-banner{background:linear-gradient(135deg,rgba(79,142,247,.15),rgba(124,106,247,.1));border:1px solid var(--border);border-radius:var(--r);padding:2rem;display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem;position:relative;overflow:hidden}
+.profile-banner::after{content:'📚';position:absolute;right:2rem;font-size:64px;opacity:.1;pointer-events:none}
+.profile-avatar-wrap{position:relative}
+.avatar-edit-btn{position:absolute;bottom:0;right:0;width:26px;height:26px;background:var(--accent);border:none;border-radius:50%;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+/* ====== TEACHER GROUPS ====== */
+.group-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;cursor:pointer;transition:all .2s}
+.group-card:hover{border-color:rgba(79,142,247,.5);transform:translateY(-2px)}
+.group-card-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px}
+.group-card-name{font-size:16px;font-weight:700;margin-bottom:4px}
+.group-card-count{font-size:13px;color:var(--text2)}
+
+/* ====== STUDENT PROFILE MINI ====== */
+.student-row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.student-row:hover{border-color:rgba(79,142,247,.4)}
+
+/* ====== FILE LIST ====== */
+.file-row{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;transition:border-color .15s}
+.file-row:hover{border-color:var(--border2)}
+.file-icon-box{width:40px;height:40px;border-radius:10px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+
+/* ====== TEST ====== */
+.test-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:12px;animation:pgIn .3s ease both}
+.test-q{font-size:15px;font-weight:600;margin-bottom:12px;line-height:1.5}
+.test-opts{display:flex;flex-direction:column;gap:8px}
+.test-opt{padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:14px;cursor:pointer;transition:all .15s;text-align:left;font-family:inherit;color:var(--text);display:flex;align-items:center;gap:8px}
+.test-opt:hover:not(:disabled){border-color:var(--accent);background:rgba(79,142,247,.1)}
+.test-opt.correct{background:rgba(34,197,94,.15);border-color:var(--green);color:#86efac}
+.test-opt.wrong{background:rgba(239,68,68,.15);border-color:var(--red);color:#fca5a5}
+.test-opt-letter{width:24px;height:24px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+
+/* ====== SCHEDULE ====== */
+.sched-row{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px}
+.sched-time{font-size:12px;color:var(--text2);min-width:70px;padding-top:2px}
+.sched-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.sched-info{flex:1}
+.sched-title{font-size:14px;font-weight:600}
+.sched-sub{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* ====== MODAL ====== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem;display:none}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:1.75rem;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;animation:pgIn .25s ease}
+.modal h3{font-size:18px;font-weight:700;margin-bottom:1.25rem}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem}
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+.empty{text-align:center;padding:3rem 1rem}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.empty p{font-size:14px;color:var(--text2)}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem;gap:4px}
+.tab-btn{padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;transition:all .15s}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ====== IMAGE VIEWER ====== */
+#img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:999;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#img-viewer.open{display:flex}
+#img-viewer img{max-width:90vw;max-height:90vh;border-radius:10px}
+
+/* ====== MOBILE ====== */
+.hamburger{display:none;position:fixed;top:1rem;left:1rem;z-index:200;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;cursor:pointer;font-size:18px;color:var(--text)}
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);padding:6px;z-index:150}
+.mob-nav-items{display:flex;justify-content:space-around}
+.mob-nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:var(--r-sm);cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:inherit;font-size:10px;font-weight:600;transition:color .15s}
+.mob-nav-btn.active{color:var(--accent)}
+.mob-nav-btn span:first-child{font-size:20px}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;width:100%;padding:1rem;padding-bottom:70px;padding-top:4rem}
+  .hamburger{display:block}
+  .mob-nav{display:block}
+  .g4{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+  .pg-header h1{font-size:20px}
+  .profile-banner{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<!-- IMAGE VIEWER -->
+<div id="img-viewer" onclick="document.getElementById('img-viewer').classList.remove('open')">
+  <img id="img-viewer-src" src="" alt="">
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- LOGIN -->
+<div class="screen active" id="screen-login">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-box">📚</div>
+      <div class="logo-name">Time<span>School</span></div>
+    </div>
+    <h2 class="login-title">Xush kelibsiz!</h2>
+    <p class="login-sub">Ingliz tili — o'quv platformasi</p>
+    <div class="role-switch">
+      <button class="role-btn active" onclick="setRole('student')">👨‍🎓 O'quvchi</button>
+      <button class="role-btn" onclick="setRole('teacher')">👩‍🏫 O'qituvchi</button>
+    </div>
+    <div class="field"><label>Login</label><input type="text" id="l-user" placeholder="loginni kiriting" autocomplete="username"></div>
+    <div class="field"><label>Parol</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="err hidden" id="l-err"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:4px" onclick="doLogin()" id="l-btn">Kirish →</button>
+    <p style="font-size:12px;color:var(--text3);text-align:center;margin-top:1rem">Login va parolni o'qituvchingizdan oling</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen" id="screen-app">
+  <button class="hamburger" onclick="toggleSidebar()">☰</button>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-box">📚</div>
+      <div class="logo-name">Time<span style="color:var(--accent)">School</span></div>
+    </div>
+    <div class="nav-label">Asosiy</div>
+    <button class="nav-item active" onclick="goPage('dashboard')" data-p="dashboard"><span class="nav-icon">🏠</span>Bosh sahifa</button>
+    <button class="nav-item" onclick="goPage('profile')" data-p="profile"><span class="nav-icon">👤</span>Profil</button>
+    <button class="nav-item" onclick="goPage('homeworks')" data-p="homeworks"><span class="nav-icon">📝</span>Vazifalar</button>
+    <button class="nav-item" onclick="goPage('schedule')" data-p="schedule"><span class="nav-icon">📅</span>Dars jadvali</button>
+    <button class="nav-item" onclick="goPage('tests')" data-p="tests"><span class="nav-icon">✏️</span>Testlar</button>
+    <button class="nav-item" onclick="goPage('chat')" data-p="chat"><span class="nav-icon">💬</span>Chat<span class="nav-badge hidden" id="chat-badge">0</span></button>
+    <button class="nav-item" onclick="goPage('files')" data-p="files"><span class="nav-icon">📁</span>Fayllar</button>
+    <div id="teacher-nav" class="hidden">
+      <div class="nav-label">O'qituvchi</div>
+      <button class="nav-item" onclick="goPage('t-groups')" data-p="t-groups"><span class="nav-icon">🏫</span>Guruhlarim</button>
+      <button class="nav-item" onclick="goPage('t-add')" data-p="t-add"><span class="nav-icon">➕</span>Qo'shish</button>
+      <button class="nav-item" onclick="goPage('t-members')" data-p="t-members"><span class="nav-icon">👥</span>O'quvchilar</button>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="user-pill">
+        <img class="avatar avatar-sm" id="sb-avatar" src="" alt="" style="display:none">
+        <div class="avatar avatar-sm" id="sb-avatar-init" style="background:linear-gradient(135deg,var(--accent),var(--accent2))"></div>
+        <div class="user-pill-info">
+          <div class="user-pill-name" id="sb-name">—</div>
+          <div class="user-pill-role" id="sb-role">—</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()" title="Chiqish">⏻</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="pg-header">
+        <h1 id="dash-hi">Xush kelibsiz!</h1>
+        <p id="dash-sub">Bugungi holatingiz</p>
+      </div>
+      <div class="g4" id="dash-stats" style="margin-bottom:1.5rem"></div>
+      <div class="g2">
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:12px">📝 Oxirgi vazifalar</div>
+          <div id="dash-hw-list"></div>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:12px">💬 Oxirgi xabarlar</div>
+          <div id="dash-msg-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="page" id="page-profile">
+      <div class="pg-header"><h1>👤 Profil</h1></div>
+      <div class="profile-banner">
+        <div class="profile-avatar-wrap">
+          <img class="avatar avatar-xl" id="prof-img" src="" alt="" style="display:none;border:3px solid var(--accent)">
+          <div class="avatar avatar-xl" id="prof-init" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:3px solid var(--accent)"></div>
+          <button class="avatar-edit-btn" onclick="document.getElementById('prof-file').click()" title="Rasm yuklash">✏️</button>
+          <input type="file" id="prof-file" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+        </div>
+        <div>
+          <div style="font-size:22px;font-weight:800;margin-bottom:4px" id="prof-name">—</div>
+          <div style="font-size:14px;color:var(--text2);margin-bottom:8px" id="prof-group">—</div>
+          <div id="prof-badges"></div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:1rem">MA'LUMOTLAR</div>
+          <div id="prof-info"></div>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:1rem">STATISTIKA</div>
+          <div id="prof-stats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOMEWORKS -->
+    <div class="page" id="page-homeworks">
+      <div class="pg-header" style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><h1>📝 Vazifalar</h1><p id="hw-sub">O'z vazifalaringiz</p></div>
+      </div>
+      <div id="hw-list"></div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="page" id="page-schedule">
+      <div class="pg-header"><h1>📅 Dars jadvali</h1><p id="sched-sub">Haftalik jadval</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem" id="sched-days"></div>
+      <div id="sched-list"></div>
+    </div>
+
+    <!-- TESTS -->
+    <div class="page" id="page-tests">
+      <div class="pg-header"><h1>✏️ Testlar</h1><p>Bilimingizni sinab ko'ring</p></div>
+      <div id="test-list"></div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="page" id="page-chat">
+      <div class="pg-header" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem">
+        <div>
+          <h1>💬 Guruh chati</h1>
+          <p id="chat-sub-title">Sinfingiz bilan muloqot</p>
+        </div>
+        <div id="chat-group-selector" class="hidden">
+          <select id="chat-group-sel" onchange="loadChat()" style="padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-family:inherit;font-size:13px;outline:none">
+          </select>
+        </div>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chat-msgs"></div>
+        <div class="chat-input-wrap">
+          <textarea class="chat-input" id="chat-in" placeholder="Xabar yozing..." rows="1" onkeydown="chatKey(event)" oninput="autoResize(this)"></textarea>
+          <div class="chat-actions">
+            <button class="icon-btn" onclick="document.getElementById('chat-img-file').click()" title="Rasm yuborish">🖼</button>
+            <input type="file" id="chat-img-file" accept="image/*" style="display:none" onchange="sendChatImage(this)">
+            <button class="icon-btn send" onclick="sendChat()">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILES -->
+    <div class="page" id="page-files">
+      <div class="pg-header"><h1>📁 Fayllar</h1><p>Dars materiallari</p></div>
+      <div id="file-list"></div>
+    </div>
+
+    <!-- TEACHER: GROUPS -->
+    <div class="page" id="page-t-groups">
+      <div class="pg-header"><h1>🏫 Guruhlarim</h1><p>Guruhga bosing — o'quvchilarni ko'ring</p></div>
+      <div class="g-auto" id="t-groups-grid"></div>
+    </div>
+
+    <!-- TEACHER: ADD -->
+    <div class="page" id="page-t-add">
+      <div class="pg-header"><h1>➕ Kontent qo'shish</h1></div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="swTab(this,'tab-hw')">📝 Vazifa</button>
+        <button class="tab-btn" onclick="swTab(this,'tab-sched')">📅 Jadval</button>
+        <button class="tab-btn" onclick="swTab(this,'tab-test')">✏️ Test</button>
+        <button class="tab-btn" onclick="swTab(this,'tab-file')">📁 Fayl</button>
+      </div>
+      <!-- HW TAB -->
+      <div id="tab-hw" class="card">
+        <div class="field"><label>Guruh</label><select id="a-hw-group"><option value="all">Barcha guruhlar</option></select></div>
+        <div class="g2">
+          <div class="field"><label>Mavzu</label><input type="text" id="a-hw-topic" placeholder="Present Simple"></div>
+          <div class="field"><label>Topshirish sanasi</label><input type="date" id="a-hw-date"></div>
+        </div>
+        <div class="field"><label>Sahifa / mashq</label><input type="text" id="a-hw-page" placeholder="p.24, ex.3-4"></div>
+        <div class="field"><label>Vazifa matni</label><textarea id="a-hw-desc" rows="4" placeholder="O'quvchilar nima qilishi kerak..."></textarea></div>
+        <button class="btn btn-primary" onclick="addHw()">✅ Vazifani yuborish</button>
+      </div>
+      <!-- SCHEDULE TAB -->
+      <div id="tab-sched" class="card hidden">
+        <div class="g2">
+          <div class="field"><label>Guruh</label><select id="a-sc-group"><option value="all">Barcha</option></select></div>
+          <div class="field"><label>Kun</label>
+            <select id="a-sc-day">
+              <option value="0">Dushanba</option><option value="1">Seshanba</option>
+              <option value="2">Chorshanba</option><option value="3">Payshanba</option>
+              <option value="4">Juma</option><option value="5">Shanba</option>
+            </select>
+          </div>
+        </div>
+        <div class="g2">
+          <div class="field"><label>Vaqt</label><input type="text" id="a-sc-time" placeholder="08:00 – 08:45"></div>
+          <div class="field"><label>Xona</label><input type="text" id="a-sc-room" placeholder="201-xona"></div>
+        </div>
+        <div class="field"><label>Mavzu</label><input type="text" id="a-sc-topic" placeholder="Present Simple"></div>
+        <div class="field"><label>Izoh (ixtiyoriy)</label><input type="text" id="a-sc-note" placeholder="Darslik p.24"></div>
+        <button class="btn btn-primary" onclick="addSchedule()">📅 Jadvalni saqlash</button>
+      </div>
+      <!-- TEST TAB -->
+      <div id="tab-test" class="card hidden">
+        <div class="field"><label>Guruh</label><select id="a-t-group"><option value="all">Barcha</option></select></div>
+        <div class="field"><label>Savol</label><input type="text" id="a-t-q" placeholder="She ___ to school every day."></div>
+        <div class="g2">
+          <div class="field"><label>Variant A</label><input type="text" id="a-t-a" placeholder="go"></div>
+          <div class="field"><label>Variant B</label><input type="text" id="a-t-b" placeholder="goes"></div>
+        </div>
+        <div class="g2">
+          <div class="field"><label>Variant C</label><input type="text" id="a-t-c" placeholder="going"></div>
+          <div class="field"><label>To'g'ri javob</label>
+            <select id="a-t-ans"><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addTest()">📋 Savolni saqlash</button>
+      </div>
+      <!-- FILE TAB -->
+      <div id="tab-file" class="card hidden">
+        <div class="field"><label>Fayl nomi</label><input type="text" id="a-f-name" placeholder="Grammar rules - Unit 5"></div>
+        <div class="field"><label>Link (Google Drive, YouTube va h.k.)</label><input type="text" id="a-f-url" placeholder="https://..."></div>
+        <div class="field"><label>Guruh</label><select id="a-f-group"><option value="all">Barcha</option></select></div>
+        <button class="btn btn-primary" onclick="addFile()">📁 Fayl qo'shish</button>
+      </div>
+    </div>
+
+    <!-- TEACHER: MEMBERS -->
+    <div class="page" id="page-t-members">
+      <div class="pg-header"><h1>👥 O'quvchilar</h1><p>Login va parollarni boshqarish</p></div>
+      <div class="card" style="margin-bottom:1rem">
+        <div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:1rem">Yangi o'quvchi qo'shish</div>
+        <div class="g2">
+          <div class="field"><label>Ism Familiya</label><input type="text" id="m-name" placeholder="Ali Karimov"></div>
+          <div class="field"><label>Login</label><input type="text" id="m-login" placeholder="alikarimov"></div>
+        </div>
+        <div class="g2">
+          <div class="field"><label>Parol</label><input type="text" id="m-pass" placeholder="ali2024"></div>
+          <div class="field"><label>Guruh</label><select id="m-group"></select></div>
+        </div>
+        <button class="btn btn-primary" onclick="addMember()">👤 Qo'shish</button>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:1rem">Barcha o'quvchilar</div>
+        <div id="members-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- GROUP DETAIL MODAL -->
+<div class="modal-overlay" id="modal-group">
+  <div class="modal" style="max-width:600px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+      <h3 style="margin:0" id="mg-title">Guruh</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-group')">✕</button>
+    </div>
+    <div id="mg-students"></div>
+  </div>
+</div>
+
+<!-- STUDENT PROFILE MODAL -->
+<div class="modal-overlay" id="modal-student">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+      <h3 style="margin:0">O'quvchi profili</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-student')">✕</button>
+    </div>
+    <div class="profile-banner" style="margin-bottom:1rem;padding:1.25rem">
+      <img class="avatar avatar-lg" id="ms-img" src="" alt="" style="display:none;border:3px solid var(--accent)">
+      <div class="avatar avatar-lg" id="ms-init" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:3px solid var(--accent)"></div>
+      <div>
+        <div style="font-size:18px;font-weight:800" id="ms-name">—</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:3px" id="ms-group">—</div>
+      </div>
+    </div>
+    <div id="ms-info"></div>
+  </div>
+</div>
+
+<div class="mob-nav" id="mob-nav">
+  <div class="mob-nav-items">
+    <button class="mob-nav-btn active" onclick="goPage('dashboard')"><span>🏠</span>Bosh</button>
+    <button class="mob-nav-btn" onclick="goPage('homeworks')"><span>📝</span>Vazifa</button>
+    <button class="mob-nav-btn" onclick="goPage('chat')"><span>💬</span>Chat</button>
+    <button class="mob-nav-btn" onclick="goPage('tests')"><span>✏️</span>Test</button>
+    <button class="mob-nav-btn" onclick="goPage('files')"><span>📁</span>Fayl</button>
+  </div>
+</div>
+
+<script>
+const SB_URL='https://qistylrcbvdzkanmuygh.supabase.co';
+const SB_KEY='sb_publishable_E9iG8atITCj9xu-kygFh3A_vx_JvsDB';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+let CU=null, chatTimer=null, schedDay=0;
+const DAYS=['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+const GCOLS=['#4f8ef7','#7c6af7','#22c9a5','#f97316','#ef4444','#eab308'];
+
+/* ===== UTILS ===== */
+function toast(msg,type='success'){
+  const el=document.createElement('div');
+  el.className=`toast-item toast-${type}`;
+  el.textContent=msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+function fmtDate(d){if(!d)return'—';const dt=new Date(d);return dt.toLocaleDateString('uz-UZ',{day:'2-digit',month:'short'})}
+function fmtTime(d){if(!d)return'';const dt=new Date(d);return dt.toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}
+function timeAgo(d){const m=Math.round((Date.now()-new Date(d))/60000);if(m<1)return'Hozirgina';if(m<60)return`${m} daq`;return`${Math.round(m/60)} soat oldin`}
+function dueBadge(date){if(!date)return'';const t=new Date().toISOString().split('T')[0],tm=new Date(Date.now()+86400000).toISOString().split('T')[0];if(date<t)return'<span class="badge badge-red">Kechikkan</span>';if(date===t)return'<span class="badge badge-orange">Bugun</span>';if(date===tm)return'<span class="badge badge-blue">Ertaga</span>';return`<span class="badge badge-green">${fmtDate(date)}</span>`}
+function grpLabel(g){const m={'4a':'4-A sinf','4b':'4-B sinf','5a':'5-A sinf','5b':'5-B sinf','all':'Barcha'};return m[g]||g}
+function avatarBg(i){return GCOLS[i%GCOLS.length]}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
+
+/* ===== ROLE ===== */
+let selRole='student';
+function setRole(r){
+  selRole=r;
+  document.querySelectorAll('.role-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&r==='student')||(i===1&&r==='teacher')));
+}
+
+/* ===== LOGIN ===== */
+async function doLogin(){
+  const user=document.getElementById('l-user').value.trim();
+  const pass=document.getElementById('l-pass').value.trim();
+  const err=document.getElementById('l-err');
+  const btn=document.getElementById('l-btn');
+  err.classList.add('hidden');
+  if(!user||!pass){err.textContent='Login va parolni kiriting!';err.classList.remove('hidden');return;}
+  btn.textContent='Kirish...';btn.disabled=true;
+  const{data,error}=await sb.from('users').select('*').eq('login',user).eq('password',pass).eq('role',selRole).single();
+  btn.textContent='Kirish →';btn.disabled=false;
+  if(error||!data){err.textContent='Noto\'g\'ri login yoki parol!';err.classList.remove('hidden');return;}
+  CU=data;
+  launchApp();
+}
+
+function launchApp(){
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+  const isT=CU.role==='teacher';
+  document.getElementById('sb-name').textContent=CU.name;
+  document.getElementById('sb-role').textContent=isT?'O\'qituvchi 👩‍🏫':grpLabel(CU.group);
+  setAvatar('sb-avatar','sb-avatar-init',CU);
+  if(isT){
+    document.getElementById('teacher-nav').classList.remove('hidden');
+    document.getElementById('chat-group-selector').classList.remove('hidden');
+    ['page-t-groups','page-t-add','page-t-members'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='';});
+  } else {
+    document.getElementById('teacher-nav').classList.add('hidden');
+    document.getElementById('chat-group-selector').classList.add('hidden');
+    ['page-t-groups','page-t-add','page-t-members'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
+  }
+  populateGroupSelects();
+  loadDashboard();
+  startChat();
+}
+
+function doLogout(){
+  CU=null;
+  if(chatTimer)clearInterval(chatTimer);
+  document.getElementById('screen-app').classList.remove('active');
+  document.getElementById('screen-login').classList.add('active');
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+}
+
+/* ===== AVATAR ===== */
+function setAvatar(imgId,initId,user){
+  const img=document.getElementById(imgId);
+  const init=document.getElementById(initId);
+  if(user.avatar_url){
+    img.src=user.avatar_url;img.style.display='block';
+    init.style.display='none';
+  } else {
+    init.textContent=user.name.charAt(0).toUpperCase();
+    init.style.background=`linear-gradient(135deg,${avatarBg(user.id||0)},var(--accent2))`;
+    img.style.display='none';init.style.display='flex';
+  }
+}
+
+async function uploadAvatar(input){
+  if(!input.files[0])return;
+  const file=input.files[0];
+  if(file.size>2*1024*1024){toast('Rasm 2MB dan kichik bo\'lsin!','error');return;}
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    const base64=e.target.result;
+    await sb.from('users').update({avatar_url:base64}).eq('id',CU.id);
+    CU.avatar_url=base64;
+    setAvatar('sb-avatar','sb-avatar-init',CU);
+    setAvatar('prof-img','prof-init',CU);
+    toast('✅ Rasm yangilandi!');
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ===== GROUP SELECTS ===== */
+async function populateGroupSelects(){
+  const{data}=await sb.from('groups').select('*').order('name');
+  const groups=data||[];
+  const selIds=['a-hw-group','a-sc-group','a-t-group','a-f-group','m-group'];
+  selIds.forEach(sid=>{
+    const sel=document.getElementById(sid);
+    if(!sel)return;
+    sel.innerHTML='<option value="all">Barcha guruhlar</option>';
+    groups.forEach(g=>{sel.innerHTML+=`<option value="${g.id}">${g.name}</option>`});
+  });
+  const chatSel=document.getElementById('chat-group-sel');
+  if(chatSel&&CU.role==='teacher'){
+    chatSel.innerHTML='<option value="all">Barcha chat</option>';
+    groups.forEach(g=>{chatSel.innerHTML+=`<option value="${g.id}">${g.name}</option>`});
+  }
+}
+
+/* ===== NAVIGATION ===== */
+function goPage(name){
+  // O'quvchi o'qituvchi sahifalariga kira olmaydi
+  const teacherOnly=['t-groups','t-add','t-members'];
+  if(teacherOnly.includes(name)&&CU?.role!=='teacher'){
+    toast('Bu sahifa faqat o\'qituvchi uchun!','error');return;
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item,.mob-nav-btn').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+name);
+  if(!pg){toast('Sahifa topilmadi','error');return;}
+  pg.classList.add('active');
+  document.querySelectorAll(`[data-p="${name}"]`).forEach(el=>el.classList.add('active'));
+  if(document.getElementById('sidebar').classList.contains('open'))toggleSidebar();
+  const loaders={dashboard:loadDashboard,profile:loadProfile,homeworks:loadHw,schedule:loadSchedule,tests:loadTests,chat:loadChat,files:loadFiles,'t-groups':loadTGroups,'t-members':loadMembers};
+  if(loaders[name])loaders[name]();
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+function swTab(btn,tabId){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['tab-hw','tab-sched','tab-test','tab-file'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById(tabId).classList.remove('hidden');
+}
+
+/* ===== DASHBOARD ===== */
+async function loadDashboard(){
+  const isT=CU.role==='teacher';
+  document.getElementById('dash-hi').textContent=`Xush kelibsiz, ${CU.name}! 👋`;
+  let hwQ=sb.from('homeworks').select('*').order('created_at',{ascending:false}).limit(20);
+  if(!isT)hwQ=hwQ.or(`group.eq.${CU.group},group.eq.all`);
+  const{data:hws}=await hwQ;
+  const{data:msgs}=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(20);
+  const{data:members}=await sb.from('users').select('*').eq('role','student');
+  const{data:tests}=await sb.from('tests').select('*');
+  const today=new Date().toISOString().split('T')[0];
+  const stats=isT
+    ?[{n:hws?.length||0,l:'Jami vazifa',c:'var(--accent)'},{n:members?.length||0,l:'O\'quvchilar',c:'var(--green)'},{n:tests?.length||0,l:'Test savollari',c:'var(--accent2)'},{n:msgs?.length||0,l:'Xabarlar',c:'var(--orange)'}]
+    :[{n:hws?.length||0,l:'Vazifalar',c:'var(--accent)'},{n:hws?.filter(h=>h.due_date&&h.due_date<=today).length||0,l:'Bugun topshiriladi',c:'var(--red)'},{n:tests?.length||0,l:'Testlar',c:'var(--accent2)'},{n:msgs?.length||0,l:'Xabarlar',c:'var(--orange)'}];
+  document.getElementById('dash-stats').innerHTML=stats.map(s=>`<div class="stat-card"><div class="stat-n" style="color:${s.c}">${s.n}</div><div class="stat-l">${s.l}</div></div>`).join('');
+  const dhw=document.getElementById('dash-hw-list');
+  if(!hws?.length){dhw.innerHTML='<div class="empty"><div class="empty-icon">📭</div><p>Vazifa yo\'q</p></div>';}
+  else dhw.innerHTML=hws.slice(0,3).map(h=>`<div class="hw-card" style="margin-bottom:8px"><div class="hw-top"><div><div class="hw-title">${h.topic}</div><div class="hw-meta">${grpLabel(h.group)}</div></div>${dueBadge(h.due_date)}</div><div class="hw-meta">${h.description?.substring(0,80)}${h.description?.length>80?'...':''}</div></div>`).join('');
+  const dm=document.getElementById('dash-msg-list');
+  if(!msgs?.length){dm.innerHTML='<div class="empty"><div class="empty-icon">💬</div><p>Xabar yo\'q</p></div>';}
+  else dm.innerHTML=msgs.slice(0,4).map(m=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><div class="avatar avatar-sm" style="background:${avatarBg(m.sender_id||0)};flex-shrink:0">${m.sender_name?.charAt(0)||'?'}</div><div><div style="font-size:13px;font-weight:600">${m.sender_name} <span class="muted text-xs">${timeAgo(m.created_at)}</span></div><div class="muted text-sm">${m.text?.substring(0,55)||'[Rasm]'}</div></div></div>`).join('');
+}
+
+/* ===== PROFILE ===== */
+async function loadProfile(){
+  setAvatar('prof-img','prof-init',CU);
+  document.getElementById('prof-name').textContent=CU.name;
+  document.getElementById('prof-group').textContent=CU.role==='teacher'?'O\'qituvchi 👩‍🏫':grpLabel(CU.group);
+  document.getElementById('prof-badges').innerHTML=`<span class="badge ${CU.role==='teacher'?'badge-purple':'badge-blue'}">${CU.role==='teacher'?'O\'qituvchi':'O\'quvchi'}</span>`;
+  document.getElementById('prof-info').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span class="muted text-sm">Ism</span><span style="font-size:14px;font-weight:600">${CU.name}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span class="muted text-sm">Login</span><code style="background:var(--bg3);padding:2px 8px;border-radius:6px;font-size:13px">${CU.login}</code></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span class="muted text-sm">Guruh</span><span class="badge badge-blue">${grpLabel(CU.group)}</span></div>`;
+  const{data:hws}=await sb.from('homeworks').select('id').or(`group.eq.${CU.group},group.eq.all`);
+  const{data:tests}=await sb.from('tests').select('id');
+  document.getElementById('prof-stats').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span class="muted text-sm">Vazifalar</span><span style="font-weight:700;color:var(--accent)">${hws?.length||0} ta</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span class="muted text-sm">Testlar</span><span style="font-weight:700;color:var(--accent2)">${tests?.length||0} ta</span></div>`;
+}
+
+/* ===== HOMEWORKS ===== */
+async function loadHw(){
+  const isT=CU.role==='teacher';
+  let q=sb.from('homeworks').select('*').order('created_at',{ascending:false});
+  if(!isT)q=q.or(`group.eq.${CU.group},group.eq.all`);
+  const{data:hws}=await q;
+  const el=document.getElementById('hw-list');
+  if(!hws?.length){el.innerHTML='<div class="empty"><div class="empty-icon">📭</div><p>Hozircha vazifa yo\'q</p></div>';return;}
+  el.innerHTML=hws.map((h,i)=>`
+    <div class="hw-card" style="animation-delay:${i*.04}s">
+      <div class="hw-top">
+        <div><div class="hw-title">${h.topic}</div><div class="hw-meta">${grpLabel(h.group)}${h.page_ref?' · '+h.page_ref:''}</div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px"><span class="badge badge-blue">${grpLabel(h.group)}</span>${dueBadge(h.due_date)}</div>
+      </div>
+      <div class="hw-body">${h.description}</div>
+      <div class="hw-foot">
+        <span class="muted text-xs">📅 ${fmtDate(h.due_date)} · ⏰ ${timeAgo(h.created_at)}</span>
+        ${isT?`<button class="btn btn-danger btn-xs" onclick="delHw(${h.id})">🗑 O'chirish</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+async function addHw(){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  const group=document.getElementById('a-hw-group').value;
+  const topic=document.getElementById('a-hw-topic').value.trim();
+  const date=document.getElementById('a-hw-date').value;
+  const desc=document.getElementById('a-hw-desc').value.trim();
+  const page=document.getElementById('a-hw-page').value.trim();
+  if(!topic||!desc||!date){toast('Barcha maydonlarni to\'ldiring!','error');return;}
+  await sb.from('homeworks').insert([{group,topic,description:desc,due_date:date,page_ref:page,teacher_name:CU.name}]);
+  toast('✅ Vazifa qo\'shildi!');
+  document.getElementById('a-hw-topic').value='';
+  document.getElementById('a-hw-desc').value='';
+  document.getElementById('a-hw-page').value='';
+}
+
+async function delHw(id){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  if(!confirm('O\'chirasizmi?'))return;
+  await sb.from('homeworks').delete().eq('id',id);
+  toast('🗑 O\'chirildi','info');loadHw();
+}
+
+/* ===== SCHEDULE ===== */
+async function loadSchedule(){
+  const el=document.getElementById('sched-days');
+  el.innerHTML=DAYS.map((d,i)=>`<button class="btn ${i===schedDay?'btn-primary':'btn-secondary'} btn-sm" onclick="schedDay=${i};loadSchedule()">${d}</button>`).join('');
+  const isT=CU.role==='teacher';
+  let q=sb.from('schedule').select('*').eq('day',schedDay).order('time');
+  if(!isT)q=q.or(`group.eq.${CU.group},group.eq.all`);
+  const{data}=await q;
+  const list=document.getElementById('sched-list');
+  if(!data?.length){list.innerHTML='<div class="empty"><div class="empty-icon">📅</div><p>Bu kun dars yo\'q</p></div>';return;}
+  list.innerHTML=data.map(s=>`
+    <div class="sched-row">
+      <div class="sched-time">${s.time||'—'}</div>
+      <div class="sched-dot" style="background:var(--accent)"></div>
+      <div class="sched-info">
+        <div class="sched-title">${s.topic}</div>
+        <div class="sched-sub">${grpLabel(s.group)}${s.room?' · '+s.room:''}${s.note?' · '+s.note:''}</div>
+      </div>
+      ${isT?`<button class="btn btn-danger btn-xs" onclick="delSched(${s.id})">🗑</button>`:''}
+    </div>`).join('');
+}
+
+async function addSchedule(){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  const group=document.getElementById('a-sc-group').value;
+  const day=parseInt(document.getElementById('a-sc-day').value);
+  const time=document.getElementById('a-sc-time').value.trim();
+  const room=document.getElementById('a-sc-room').value.trim();
+  const topic=document.getElementById('a-sc-topic').value.trim();
+  const note=document.getElementById('a-sc-note').value.trim();
+  if(!topic||!time){toast('Mavzu va vaqtni kiriting!','error');return;}
+  await sb.from('schedule').insert([{group,day,time,room,topic,note,teacher_name:CU.name}]);
+  toast('✅ Jadvalga qo\'shildi!');
+  document.getElementById('a-sc-topic').value='';document.getElementById('a-sc-time').value='';document.getElementById('a-sc-room').value='';document.getElementById('a-sc-note').value='';
+}
+
+async function delSched(id){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  if(!confirm('O\'chirasizmi?'))return;
+  await sb.from('schedule').delete().eq('id',id);
+  toast('🗑 O\'chirildi','info');loadSchedule();
+}
+
+/* ===== TESTS ===== */
+async function loadTests(){
+  const isT=CU.role==='teacher';
+  let q=sb.from('tests').select('*').order('created_at',{ascending:false});
+  if(!isT)q=q.or(`group.eq.${CU.group},group.eq.all`);
+  const{data}=await q;
+  const el=document.getElementById('test-list');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">✏️</div><p>Hozircha test yo\'q</p></div>';return;}
+  el.innerHTML=data.map((t,i)=>`
+    <div class="test-card" style="animation-delay:${i*.04}s">
+      <div class="test-q">${i+1}. ${t.question}</div>
+      <div class="test-opts">
+        ${['a','b','c'].filter(o=>t['option_'+o]).map(o=>`
+          <button class="test-opt" id="to-${t.id}-${o}" onclick="checkAns(${t.id},'${o}','${t.correct_answer}')" ${isT?'disabled':''}>
+            <span class="test-opt-letter">${o.toUpperCase()}</span>${t['option_'+o]}
+          </button>`).join('')}
+      </div>
+      ${isT?`<div style="margin-top:10px;font-size:12px;color:var(--green)">✓ To'g'ri: ${t.correct_answer?.toUpperCase()}. ${t['option_'+t.correct_answer]}</div><button class="btn btn-danger btn-xs" style="margin-top:8px" onclick="delTest(${t.id})">🗑 O'chirish</button>`:''}
+    </div>`).join('');
+}
+
+function checkAns(id,chosen,correct){
+  ['a','b','c'].forEach(o=>{
+    const btn=document.getElementById(`to-${id}-${o}`);
+    if(!btn)return;
+    btn.disabled=true;
+    if(o===correct)btn.classList.add('correct');
+    else if(o===chosen)btn.classList.add('wrong');
+  });
+}
+
+async function addTest(){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  const group=document.getElementById('a-t-group').value;
+  const q=document.getElementById('a-t-q').value.trim();
+  const a=document.getElementById('a-t-a').value.trim();
+  const b=document.getElementById('a-t-b').value.trim();
+  const c=document.getElementById('a-t-c').value.trim();
+  const ans=document.getElementById('a-t-ans').value;
+  if(!q||!a||!b){toast('Savol va variantlarni kiriting!','error');return;}
+  await sb.from('tests').insert([{group,question:q,option_a:a,option_b:b,option_c:c,correct_answer:ans}]);
+  toast('✅ Test qo\'shildi!');
+  ['a-t-q','a-t-a','a-t-b','a-t-c'].forEach(id=>document.getElementById(id).value='');
+  delTest._reload=true;
+}
+
+async function delTest(id){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  if(!confirm('O\'chirasizmi?'))return;
+  await sb.from('tests').delete().eq('id',id);
+  toast('🗑 O\'chirildi','info');loadTests();
+}
+
+/* ===== CHAT ===== */
+async function loadChat(){
+  const isT=CU.role==='teacher';
+  let group=CU.group;
+  if(isT){group=document.getElementById('chat-group-sel')?.value||'all';}
+  let q=sb.from('messages').select('*').order('created_at',{ascending:true}).limit(80);
+  if(group&&group!=='all')q=q.or(`group.eq.${group},group.eq.all`);
+  const{data}=await q;
+  const el=document.getElementById('chat-msgs');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">💬</div><p>Hali xabar yo\'q</p></div>';return;}
+  el.innerHTML=data.map(m=>{
+    const own=m.sender_id===CU.id;
+    return`<div class="msg-row ${own?'own':''}">
+      <div class="avatar avatar-sm" style="background:${avatarBg(m.sender_id||0)};flex-shrink:0">${m.sender_name?.charAt(0)||'?'}</div>
+      <div class="msg-bubble-wrap">
+        ${!own?`<div class="msg-name">${m.sender_name}</div>`:''}
+        <div class="msg-bubble">
+          ${m.text||''}
+          ${m.image_url?`<img src="${m.image_url}" class="msg-img" onclick="viewImg('${m.image_url}')" alt="rasm">`:''}
+        </div>
+        <div class="msg-time">${fmtTime(m.created_at)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chat-in');
+  const text=inp.value.trim();
+  if(!text)return;
+  inp.value='';inp.style.height='auto';
+  const isT=CU.role==='teacher';
+  const group=isT?(document.getElementById('chat-group-sel')?.value||'all'):CU.group;
+  await sb.from('messages').insert([{text,sender_id:CU.id,sender_name:CU.name,group,role:CU.role}]);
+  loadChat();
+}
+
+async function sendChatImage(input){
+  if(!input.files[0])return;
+  const file=input.files[0];
+  if(file.size>3*1024*1024){toast('Rasm 3MB dan kichik bo\'lsin!','error');return;}
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    const isT=CU.role==='teacher';
+    const group=isT?(document.getElementById('chat-group-sel')?.value||'all'):CU.group;
+    await sb.from('messages').insert([{text:'',image_url:e.target.result,sender_id:CU.id,sender_name:CU.name,group,role:CU.role}]);
+    input.value='';
+    loadChat();
+    toast('✅ Rasm yuborildi!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function chatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
+function startChat(){if(chatTimer)clearInterval(chatTimer);chatTimer=setInterval(()=>{if(document.getElementById('page-chat').classList.contains('active'))loadChat();},5000);}
+function viewImg(url){document.getElementById('img-viewer-src').src=url;document.getElementById('img-viewer').classList.add('open');}
+
+/* ===== FILES ===== */
+async function loadFiles(){
+  const isT=CU.role==='teacher';
+  let q=sb.from('files').select('*').order('created_at',{ascending:false});
+  if(!isT)q=q.or(`group.eq.${CU.group},group.eq.all`);
+  const{data}=await q;
+  const el=document.getElementById('file-list');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">📁</div><p>Hozircha fayl yo\'q</p></div>';return;}
+  const icons={pdf:'📄',doc:'📝',docx:'📝',ppt:'📊',pptx:'📊',mp4:'🎬',mp3:'🎵',jpg:'🖼',png:'🖼',zip:'🗜'};
+  el.innerHTML=data.map(f=>{
+    const ext=f.name?.split('.').pop()?.toLowerCase()||'';
+    return`<div class="file-row">
+      <div class="file-icon-box">${icons[ext]||'📎'}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${f.name}</div>
+        <div class="muted text-xs" style="margin-top:2px">${f.uploader_name||'Domilla'} · ${fmtDate(f.created_at)}</div>
+      </div>
+      ${f.url?`<a href="${f.url}" target="_blank" class="btn btn-secondary btn-sm">↓ Ochish</a>`:''}
+      ${isT?`<button class="btn btn-danger btn-xs" onclick="delFile(${f.id})">🗑</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+async function addFile(){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  const name=document.getElementById('a-f-name').value.trim();
+  const url=document.getElementById('a-f-url').value.trim();
+  const group=document.getElementById('a-f-group').value;
+  if(!name){toast('Fayl nomini kiriting!','error');return;}
+  await sb.from('files').insert([{name,url,group,uploader_name:CU.name}]);
+  toast('✅ Fayl qo\'shildi!');
+  document.getElementById('a-f-name').value='';document.getElementById('a-f-url').value='';
+}
+
+async function delFile(id){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  if(!confirm('O\'chirasizmi?'))return;
+  await sb.from('files').delete().eq('id',id);
+  toast('🗑 O\'chirildi','info');loadFiles();
+}
+
+/* ===== TEACHER GROUPS ===== */
+async function loadTGroups(){
+  const{data}=await sb.from('groups').select('*').order('name');
+  const{data:members}=await sb.from('users').select('*').eq('role','student');
+  const el=document.getElementById('t-groups-grid');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏫</div><p>Guruh yo\'q. O\'quvchi qo\'shganda guruh avtomatik yaratiladi.</p></div>';return;}
+  el.innerHTML=data.map((g,i)=>{
+    const cnt=members?.filter(m=>m.group===g.id).length||0;
+    return`<div class="group-card" onclick="openGroup('${g.id}','${g.name}')">
+      <div class="group-card-icon" style="background:${avatarBg(i)}22;color:${avatarBg(i)}">${g.name.charAt(0)}</div>
+      <div class="group-card-name">${g.name}</div>
+      <div class="group-card-count">${cnt} ta o'quvchi</div>
+      <div style="margin-top:8px"><span class="badge badge-gray">${g.id}</span></div>
+    </div>`;
+  }).join('');
+}
+
+async function openGroup(gid,gname){
+  document.getElementById('mg-title').textContent=gname+' — O\'quvchilar';
+  const{data}=await sb.from('users').select('*').eq('role','student').eq('group',gid).order('name');
+  const el=document.getElementById('mg-students');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><p>Hali o\'quvchi qo\'shilmagan</p></div>';}
+  else el.innerHTML=data.map((u,i)=>`
+    <div class="student-row" onclick="openStudent(${JSON.stringify(u).replace(/"/g,'&quot;')})">
+      <div class="avatar avatar-sm" style="background:${avatarBg(i)}">${u.name.charAt(0)}</div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:600">${u.name}</div><div class="muted text-xs">${u.login}</div></div>
+      <span class="badge badge-blue">${grpLabel(u.group)}</span>
+    </div>`).join('');
+  document.getElementById('modal-group').classList.add('open');
+}
+
+function openStudent(u){
+  closeModal('modal-group');
+  document.getElementById('ms-name').textContent=u.name;
+  document.getElementById('ms-group').textContent=grpLabel(u.group);
+  if(u.avatar_url){
+    document.getElementById('ms-img').src=u.avatar_url;
+    document.getElementById('ms-img').style.display='block';
+    document.getElementById('ms-init').style.display='none';
+  } else {
+    document.getElementById('ms-init').textContent=u.name.charAt(0);
+    document.getElementById('ms-img').style.display='none';
+    document.getElementById('ms-init').style.display='flex';
+  }
+  document.getElementById('ms-info').innerHTML=`
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span class="muted text-sm">Login</span><code style="background:var(--bg3);padding:2px 8px;border-radius:6px;font-size:13px">${u.login}</code></div>
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span class="muted text-sm">Parol</span><code style="background:var(--bg3);padding:2px 8px;border-radius:6px;font-size:13px">${u.password}</code></div>
+    <div style="display:flex;justify-content:space-between;padding:8px 0"><span class="muted text-sm">Guruh</span><span class="badge badge-blue">${grpLabel(u.group)}</span></div>`;
+  document.getElementById('modal-student').classList.add('open');
+}
+
+/* ===== MEMBERS ===== */
+async function loadMembers(){
+  const{data:groups}=await sb.from('groups').select('*').order('name');
+  const mSel=document.getElementById('m-group');
+  mSel.innerHTML='';
+  groups?.forEach(g=>{mSel.innerHTML+=`<option value="${g.id}">${g.name}</option>`});
+  const{data}=await sb.from('users').select('*').eq('role','student').order('name');
+  const el=document.getElementById('members-list');
+  if(!data?.length){el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><p>O\'quvchi yo\'q</p></div>';return;}
+  el.innerHTML=data.map((u,i)=>`
+    <div class="student-row">
+      <div class="avatar avatar-sm" style="background:${avatarBg(i)}">${u.name.charAt(0)}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${u.name}</div>
+        <div class="muted text-xs">${u.login} · ${grpLabel(u.group)}</div>
+      </div>
+      <span class="badge badge-blue">${grpLabel(u.group)}</span>
+      <button class="btn btn-danger btn-xs" onclick="delMember(${u.id})">🗑</button>
+    </div>`).join('');
+}
+
+async function addMember(){
+  if(CU?.role!=='teacher'){toast('Bu amal faqat o\'qituvchi uchun!','error');return;}
+  const name=document.getElementById('m-name').value.trim();
+  const login=document.getElementById('m-login').value.trim();
+  const pass=document.getElementById('m-pass').value.trim();
+  const group=document.getElementById('m-group').value;
+  if(!name||!login||!pass){toast('Barcha maydonlarni to\'ldiring!','error');return;}
+  const{data:grp}=await sb.from('groups').select('*').eq('id',group).single();
+  if(!grp){toast('Guruh topilmadi!','error');return;}
+  const{error}=await sb.from('users').insert([{name,login,password:pass,group,role:'student'}]);
+  if(error){toast('Bu login band yoki xatolik!','error');return;}
+  toast(`✅ ${name} qo\'shildi!`);
+  ['m-name','m-login','m-pass'].forEach(id=>document.getElementById(id).value='');
+  loadMembers();
+}
+
+async function delMember(id){
+  if(!confirm('O\'chirasizmi?'))return;
+  await sb.from('users').delete().eq('id',id);
+  toast('🗑 O\'chirildi','info');loadMembers();
+}
+
+/* ===== INIT ===== */
+document.getElementById('a-hw-date').value=new Date(Date.now()+86400000).toISOString().split('T')[0];
+</script>
+</body>
+</html>
